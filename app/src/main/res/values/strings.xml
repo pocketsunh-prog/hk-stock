@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">HK Stock 物語</string>
+
+    <!-- Auth -->
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to continue your journey</string>
+    <string name="register_title">Join Us</string>
+    <string name="register_subtitle">Create your account</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="confirm_password_hint">Confirm Password</string>
+    <string name="name_hint">Display Name</string>
+    <string name="login_button">Sign In</string>
+    <string name="register_button">Create Account</string>
+    <string name="goto_register">New here? Create account</string>
+    <string name="goto_login">Already have account? Sign in</string>
+    <string name="fingerprint_login">Use Fingerprint</string>
+    <string name="fingerprint_prompt">Verify your identity</string>
+
+    <!-- Main -->
+    <string name="watchlist_title">My Watchlist</string>
+    <string name="search_hint">Search HK stocks…</string>
+    <string name="add_stock">Add Stock</string>
+    <string name="logout">Logout</string>
+
+    <!-- Stock Detail -->
+    <string name="stock_detail_title">Stock Detail</string>
+    <string name="current_price">Current Price</string>
+    <string name="price_change">Change</string>
+    <string name="add_to_watchlist">Add to Watchlist</string>
+    <string name="remove_from_watchlist">Remove</string>
+    <string name="chart_1d">1D</string>
+    <string name="chart_1w">1W</string>
+    <string name="chart_1m">1M</string>
+    <string name="chart_3m">3M</string>
+    <string name="chart_1y">1Y</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Stock Alerts</string>
+    <string name="notif_channel_desc">Price movement alerts for your watchlist</string>
+    <string name="notif_price_up">%1$s surged %2$s%%!</string>
+    <string name="notif_price_down">%1$s dropped %2$s%%!</string>
+
+    <!-- Ghibli themed -->
+    <string name="ghibli_welcome">Every stock has a story</string>
+    <string name="ghibli_empty">The wind is calm… no stocks yet</string>
+    <string name="ghibli_loading">The spirits are gathering data…</string>
+</resources>

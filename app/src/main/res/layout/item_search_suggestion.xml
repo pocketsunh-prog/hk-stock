@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="12dp"
+    android:background="@color/ghibli_warm_white">
+
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/ic_search"
+        android:alpha="0.5"
+        android:contentDescription="Search" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvSuggestionSymbol"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0700.HK"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/ghibli_charcoal" />
+
+        <TextView
+            android:id="@+id/tvSuggestionName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:text="Tencent Holdings Ltd"
+            android:textSize="12sp"
+            android:textColor="@color/ghibli_soft_gray"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/ivAddIcon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:src="@drawable/ic_add"
+        android:alpha="0.6"
+        android:contentDescription="Add" />
+
+</LinearLayout>
