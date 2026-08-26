@@ -44,7 +44,8 @@ class PriceAlertService : Service() {
     private suspend fun checkPriceAlerts(stocks: List<Stock>) {
         for (stock in stocks) {
             try {
-                val quote = StockDataSource.getQuote(stock.symbol)
+                val result = StockDataSource.getQuote(stock.symbol)
+                val quote = result.quote
                 val changePercent = stock.previousClose.let { prev ->
                     if (prev > 0) ((quote.price - prev) / prev) * 100 else 0.0
                 }

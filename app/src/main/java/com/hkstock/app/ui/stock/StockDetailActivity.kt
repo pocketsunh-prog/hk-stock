@@ -167,12 +167,20 @@ class StockDetailActivity : AppCompatActivity() {
         // Update last updated timestamp
         val sdf = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
         binding.tvLastUpdated.text = "Updated: ${sdf.format(Date())}"
-        // Show data source (LIVE for API, CACHE for offline)
-        val isLive = viewModel.isLiveData.value ?: true
-        binding.tvDataSource.text = if (isLive) "● LIVE" else "● CACHE"
-        binding.tvDataSource.setTextColor(
-            ContextCompat.getColor(this, if (isLive) R.color.price_up else R.color.ghibli_gold)
-        )
+        // Show data source (LIVE for API, CACHE for offline, SIMULATED for fallback)
+        val source = viewModel.dataSource.value ?: com.hkstock.app.network.dto.DataSource.LIVE
+        val sourceText = when (source) {
+            com.hkstock.app.network.dto.DataSource.LIVE -> "● LIVE"
+            com.hkstock.app.network.dto.DataSource.CACHE -> "● CACHE"
+            com.hkstock.app.network.dto.DataSource.SIMULATED -> "● SIMULATED"
+        }
+        binding.tvDataSource.text = sourceText
+        val colorRes = when (source) {
+            com.hkstock.app.network.dto.DataSource.LIVE -> com.hkstock.app.R.color.price_up
+            com.hkstock.app.network.dto.DataSource.CACHE -> com.hkstock.app.R.color.ghibli_gold
+            com.hkstock.app.network.dto.DataSource.SIMULATED -> com.hkstock.app.R.color.price_down
+        }
+        binding.tvDataSource.setTextColor(ContextCompat.getColor(this, colorRes))
     }
 
     private fun updateChart(entries: List<Entry>) {

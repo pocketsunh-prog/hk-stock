@@ -36,3 +36,12 @@ data class PricePointDto(
     @SerializedName("close") val close: Double = 0.0,
     @SerializedName("volume") val volume: Long = 0
 )
+
+// Data source enum
+enum class DataSource { LIVE, CACHE, SIMULATED }
+
+// Wrapper that includes data source info
+data class StockQuoteResult(
+    val quote: StockQuoteDto,
+    val source: DataSource
+)

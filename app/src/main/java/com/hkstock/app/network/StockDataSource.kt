@@ -1,8 +1,10 @@
 package com.hkstock.app.network
 
+import com.hkstock.app.network.dto.DataSource
 import com.hkstock.app.network.dto.PricePointDto
 import com.hkstock.app.network.dto.StockHistoryDto
 import com.hkstock.app.network.dto.StockQuoteDto
+import com.hkstock.app.network.dto.StockQuoteResult
 import com.hkstock.app.network.dto.StockSearchDto
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -99,13 +101,14 @@ object StockDataSource {
     // ===== REAL-TIME API =====
 
     /**
-     * Get real-time quote from Yahoo Finance API, fallback to simulation
+     * Get real-time quote from Yahoo Finance API
+     * Priority: 1) Live API  2) Cache  3) Simulation (last resort)
+     * Returns StockQuoteResult with data source info
      */
-    suspend fun getQuote(symbol: String): StockQuoteDto {
+    suspend fun getQuote(symbol: String): StockQuoteResult {
+        // 1. Try live API
         try {
-            val interval = "5m"
-            val range = "1d"
-            val response = RetrofitClient.stockApiService.getChart(symbol, range, interval)
+            val response = RetrofitClient.stockApiService.getChart(symbol, "1d", "5m")
             val result = response.chart?.result?.firstOrNull()
             val meta = result?.meta
             if (meta != null && meta.regularMarketPrice != null) {
@@ -122,7 +125,7 @@ object StockDataSource {
                 val lows = quotes?.low?.filterNotNull()
                 val volumes = quotes?.volume?.filterNotNull()
 
-                return StockQuoteDto(
+                val quote = StockQuoteDto(
                     symbol = symbol,
                     name = hkStockDatabase[symbol]?.name ?: meta.symbol ?: symbol,
                     price = price,
@@ -135,12 +138,39 @@ object StockDataSource {
                     volume = volumes?.lastOrNull() ?: 0,
                     timestamp = meta.regularMarketTime?.times(1000) ?: System.currentTimeMillis()
                 )
+                return StockQuoteResult(quote, DataSource.LIVE)
             }
         } catch (e: Exception) {
-            // API failed, fallback to simulation
+            // API failed - will try cache next
+            android.util.Log.e("StockDataSource", "API failed for $symbol: ${e.message}")
         }
-        // Fallback to simulated data
-        return getSimulatedQuote(symbol)
+
+        // 2. Try cache
+        try {
+            val app = com.hkstock.app.HKStockApp.instance
+            val cached = app.stockCacheRepository.getStockCache(symbol)
+            if (cached != null && cached.price > 0) {
+                val quote = StockQuoteDto(
+                    symbol = cached.symbol,
+                    name = cached.name,
+                    price = cached.price,
+                    change = cached.change,
+                    changePercent = cached.changePercent,
+                    open = cached.open,
+                    high = cached.high,
+                    low = cached.low,
+                    previousClose = cached.previousClose,
+                    volume = cached.volume,
+                    timestamp = cached.timestamp
+                )
+                return StockQuoteResult(quote, DataSource.CACHE)
+            }
+        } catch (e: Exception) {
+            // Cache read failed
+        }
+
+        // 3. Last resort: simulated data
+        return StockQuoteResult(getSimulatedQuote(symbol), DataSource.SIMULATED)
     }
 
     /**
@@ -253,7 +283,7 @@ object StockDataSource {
     suspend fun getTop10Stocks(): List<StockQuoteDto> {
         return top10Stocks.map { symbol ->
             try {
-                getQuote(symbol)
+                getQuote(symbol).quote
             } catch (e: Exception) {
                 StockQuoteDto(symbol = symbol, name = hkStockDatabase[symbol]?.name ?: symbol)
             }
@@ -264,25 +294,41 @@ object StockDataSource {
         return hkStockDatabase.values.map { StockSearchDto(it.symbol, it.name, "HKSE", "Equity") }
     }
 
+    /**
+     * Test if Yahoo Finance API is accessible
+     */
+    suspend fun testApiConnection(): Boolean {
+        return try {
+            val response = RetrofitClient.stockApiService.getChart("0700.HK", "1d", "5m")
+            val result = response.chart?.result?.firstOrNull()
+            result?.meta?.regularMarketPrice != null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     // ===== SIMULATION FALLBACK =====
 
     private fun getSimulatedQuote(symbol: String): StockQuoteDto {
         val info = hkStockDatabase[symbol] ?: throw IllegalArgumentException("Stock not found: $symbol")
+        // Use more realistic variation - not always starting from exact base price
         val price = simulatePrice(symbol, info.basePrice)
-        val previousClose = info.basePrice * (1 + (Random.nextDouble() - 0.5) * 0.02)
+        // Generate a realistic previous close that's different from current price
+        val variation = (Random.nextDouble() - 0.5) * 0.04 // ±2%
+        val previousClose = price * (1 + variation)
         val change = price - previousClose
-        val changePercent = (change / previousClose) * 100
+        val changePercent = if (previousClose > 0) (change / previousClose) * 100 else 0.0
 
         return StockQuoteDto(
             symbol = symbol,
             name = info.name,
             price = price,
-            change = change,
-            changePercent = changePercent,
+            change = Math.round(change * 100.0) / 100.0,
+            changePercent = Math.round(changePercent * 100.0) / 100.0,
             open = previousClose * (1 + (Random.nextDouble() - 0.5) * 0.01),
             high = price * (1 + Random.nextDouble() * 0.015),
             low = price * (1 - Random.nextDouble() * 0.015),
-            previousClose = previousClose,
+            previousClose = Math.round(previousClose * 100.0) / 100.0,
             volume = (Random.nextDouble() * 50_000_000 + 5_000_000).toLong()
         )
     }

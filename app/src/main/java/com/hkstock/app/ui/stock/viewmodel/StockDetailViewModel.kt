@@ -10,6 +10,7 @@ import com.hkstock.app.HKStockApp
 import com.hkstock.app.auth.AuthManager
 import com.hkstock.app.data.model.StockCache
 import com.hkstock.app.network.StockDataSource
+import com.hkstock.app.network.dto.DataSource
 import com.hkstock.app.network.dto.StockQuoteDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,6 +40,10 @@ class StockDetailViewModel(application: Application) : AndroidViewModel(applicat
     private val _isLiveData = MutableLiveData(true)
     val isLiveData: LiveData<Boolean> = _isLiveData
 
+    // Data source: LIVE (API), CACHE (DB), SIMULATED (fallback)
+    private val _dataSource = MutableLiveData(com.hkstock.app.network.dto.DataSource.LIVE)
+    val dataSource: LiveData<com.hkstock.app.network.dto.DataSource> = _dataSource
+
     private var symbol: String = ""
     private var name: String = ""
 
@@ -51,31 +56,14 @@ class StockDetailViewModel(application: Application) : AndroidViewModel(applicat
         _isLoading.value = true
 
         viewModelScope.launch {
-            try {
-                // Try API first
-                val quote = StockDataSource.getQuote(symbol)
-                _quote.value = quote
-                _isLiveData.value = true
-                // Save to cache
-                cacheRepository.saveStockQuote(quote)
-            } catch (e: Exception) {
-                // Fallback to cache
-                val cached = cacheRepository.getStockCache(symbol)
-                if (cached != null) {
-                    _quote.value = StockQuoteDto(
-                        symbol = cached.symbol,
-                        name = cached.name,
-                        price = cached.price,
-                        change = cached.change,
-                        changePercent = cached.changePercent,
-                        open = cached.open,
-                        high = cached.high,
-                        low = cached.low,
-                        previousClose = cached.previousClose,
-                        volume = cached.volume
-                    )
-                    _isLiveData.value = false
-                }
+            // getQuote now handles API → Cache → Simulation fallback internally
+            val result = StockDataSource.getQuote(symbol)
+            _quote.value = result.quote
+            _dataSource.value = result.source
+            _isLiveData.value = (result.source == DataSource.LIVE)
+            // Save to cache if live data
+            if (result.source == DataSource.LIVE) {
+                cacheRepository.saveStockQuote(result.quote)
             }
 
             // Check if in watchlist
@@ -168,10 +156,13 @@ class StockDetailViewModel(application: Application) : AndroidViewModel(applicat
     private suspend fun refreshQuote() {
         _isRefreshing.value = true
         try {
-            val quote = StockDataSource.getQuote(symbol)
-            _quote.value = quote
-            _isLiveData.value = true
-            cacheRepository.saveStockQuote(quote)
+            val result = StockDataSource.getQuote(symbol)
+            _quote.value = result.quote
+            _dataSource.value = result.source
+            _isLiveData.value = (result.source == DataSource.LIVE)
+            if (result.source == DataSource.LIVE) {
+                cacheRepository.saveStockQuote(result.quote)
+            }
         } catch (e: Exception) {
             // Ignore refresh errors - keep showing last data
         } finally {

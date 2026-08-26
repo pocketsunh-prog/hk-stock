@@ -9,6 +9,7 @@ import com.hkstock.app.HKStockApp
 import com.hkstock.app.auth.AuthManager
 import com.hkstock.app.data.model.Stock
 import com.hkstock.app.network.StockDataSource
+import com.hkstock.app.network.dto.DataSource
 import com.hkstock.app.network.dto.StockQuoteDto
 import com.hkstock.app.network.dto.StockSearchDto
 import kotlinx.coroutines.delay
@@ -88,14 +89,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadTop10Stocks() {
         viewModelScope.launch {
-            try {
-                val topStocks = StockDataSource.getTop10Stocks()
-                _top10Stocks.value = topStocks
-                _isLiveData.value = true
+            val results = mutableListOf<StockQuoteDto>()
+            var liveCount = 0
+            for (symbol in StockDataSource.top10Stocks) {
+                try {
+                    val result = StockDataSource.getQuote(symbol)
+                    results.add(result.quote)
+                    if (result.source == DataSource.LIVE) liveCount++
+                } catch (e: Exception) {
+                    // Skip failed stocks
+                }
+            }
+            if (results.isNotEmpty()) {
+                _top10Stocks.value = results
+                _isLiveData.value = (liveCount == results.size)
                 // Save to cache
-                cacheRepository.saveStockQuotes(topStocks)
-            } catch (e: Exception) {
-                // Try cache fallback
+                cacheRepository.saveStockQuotes(results)
+            } else {
+                // Fallback to cache
                 val cached = cacheRepository.getAllStockCacheSync()
                 if (cached.isNotEmpty()) {
                     _top10Stocks.value = cached.take(10).map { c ->
@@ -122,10 +133,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             for (stock in stocks) {
                 try {
-                    val quote = StockDataSource.getQuote(stock.symbol)
-                    stockRepository.updatePrice(stock.userId, stock.symbol, quote.price, quote.previousClose)
+                    val result = StockDataSource.getQuote(stock.symbol)
+                    stockRepository.updatePrice(stock.userId, stock.symbol, result.quote.price, result.quote.previousClose)
                     // Save to cache
-                    cacheRepository.saveStockQuote(quote)
+                    cacheRepository.saveStockQuote(result.quote)
                 } catch (e: Exception) {
                     // Skip failed updates
                 }
